@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ENT NeoSchool</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: Arial, sans-serif; background: #f3f5f9; color: #222; }
+        .container { width: min(1200px, 95%); margin: 0 auto; padding: 1rem; }
+        header { background: #1a4f9c; color: white; }
+        .header-bar { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; padding: 1rem 0; }
+        header h1 { margin: 0; font-size: 1.4rem; }
+        header nav { display: flex; gap: 1rem; }
+        header nav a { color: #ffd; text-decoration: none; cursor: pointer; }
+        header nav a:hover { text-decoration: underline; }
+        footer { text-align: center; padding: 1rem 0; font-size: 0.9rem; color: #666; }
+        .card { background: white; border-radius: 12px; box-shadow: 0 4px 18px rgba(0,0,0,0.08); padding: 1.25rem; margin-bottom: 1.25rem; }
+        .login-card { max-width: 420px; margin: 2rem auto; }
+        input, select, button { width: 100%; padding: 0.9rem; border: 1px solid #cbd5e1; border-radius: 8px; margin-top: 0.75rem; font-size: 1rem; }
+        button { background: #1a4f9c; color: white; border: none; cursor: pointer; }
+        button:hover { opacity: 0.95; }
+        .flash-messages { margin-bottom: 1rem; }
+        .flash { padding: 0.9rem 1rem; border-radius: 8px; margin-bottom: 0.75rem; }
+        .flash.success { background: #daf5d6; color: #11692d; }
+        .flash.danger { background: #f8d7da; color: #842029; }
+        .flash.info { background: #d1e7ff; color: #05407a; }
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        th, td { text-align: left; padding: 0.9rem; border-bottom: 1px solid #e2e8f0; }
+        th { background: #eef2ff; font-weight: bold; }
+        .grid-form { display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: end; }
+        .page-header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; align-items: flex-end; margin-bottom: 1rem; }
+        .page-header h2 { margin: 0; }
+        .page-header p { margin: 0; }
+        .canceled-note { background: #fff4f1; border: 1px solid #f5c2c0; border-radius: 10px; padding: 1rem; margin-bottom: 0.8rem; }
+        .course-canceled { margin-top: 0.5rem; display: inline-block; background: #f8d7da; color: #842029; border: 1px solid #f5c2c0; border-radius: 8px; padding: 0.4rem 0.7rem; font-size: 0.9rem; }
+        .hidden { display: none !important; }
+        a { color: #1a4f9c; cursor: pointer; text-decoration: underline; }
+        a:hover { opacity: 0.8; }
+        .delete-btn { color: #c41e3a; }
+        h3 { color: #1a4f9c; margin: 0 0 1rem 0; }
+        section { margin-bottom: 1.5rem; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container header-bar">
+            <h1>ENT NeoSchool</h1>
+            <nav id="navbar" class="hidden">
+                <a href="#" onclick="app.showDashboard()">Tableau de bord</a>
+                <a href="#" onclick="app.logout()">Déconnexion</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <div id="flash-container" class="flash-messages"></div>
+
+        <div id="login-view">
+            <div class="card login-card">
+                <h2>Connexion</h2>
+                <form onsubmit="app.login(event)">
+                    <label for="user_id">Identifiant</label>
+                    <input type="text" id="user_id" placeholder="prenom.nom" required>
+                    <label for="password">Mot de passe</label>
+                    <input type="password" id="password" placeholder="datedenaissance@nom" required>
+                    <button type="submit">Se connecter</button>
+                </form>
+                <p class="help-text">Compte admin : <strong>admin.admin</strong> / <strong>1970-01-01@admin</strong></p>
+            </div>
+        </div>
+
+        <div id="dashboard-view" class="hidden">
+            <div class="page-header">
+                <h2 id="welcome-msg"></h2>
+                <p id="role-msg"></p>
+            </div>
+
+            <!-- ADMIN VIEW -->
+            <div id="admin-view" class="hidden">
+                <section class="card">
+                    <h3>Gestion des classes</h3>
+                    <form class="grid-form" onsubmit="app.addClass(event)">
+                        <input type="text" id="class_name" placeholder="Nom de la classe" required>
+                        <input type="text" id="class_level" placeholder="Niveau" required>
+                        <button type="submit">Ajouter la classe</button>
+                    </form>
+                    <table>
+                        <thead><tr><th>ID</th><th>Classe</th><th>Niveau</th><th>Actions</th></tr></thead>
+                        <tbody id="classes-table"></tbody>
+                    </table>
+                </section>
+
+                <section class="card">
+                    <h3>Gestion des élèves</h3>
+                    <form class="grid-form" onsubmit="app.addStudent(event)">
+                        <input type="text" id="s_first_name" placeholder="Prénom" required>
+                        <input type="text" id="s_last_name" placeholder="Nom" required>
+                        <input type="date" id="s_birthdate" required>
+                        <select id="s_class_id" required><option value="">Classe</option></select>
+                        <button type="submit">Ajouter l'élève</button>
+                    </form>
+                    <table>
+                        <thead><tr><th>ID</th><th>Nom</th><th>Classe</th><th>Actions</th></tr></thead>
+                        <tbody id="students-table"></tbody>
+                    </table>
+                </section>
+
+                <section class="card">
+                    <h3>Gestion des professeurs</h3>
+                    <form class="grid-form" onsubmit="app.addProf(event)">
+                        <input type="text" id="p_first_name" placeholder="Prénom" required>
+                        <input type="text" id="p_last_name" placeholder="Nom" required>
+                        <input type="date" id="p_birthdate" required>
+                        <select id="p_class_id"><option value="">Classe (facultatif)</option></select>
+                        <button type="submit">Ajouter le professeur</button>
+                    </form>
+                    <table>
+                        <thead><tr><th>ID</th><th>Nom</th><th>Classe</th><th>Actions</th></tr></thead>
+                        <tbody id="profs-table"></tbody>
+                    </table>
+                </section>
+
+                <section class="card">
+                    <h3>Gestion des absences</h3>
+                    <form class="grid-form" onsubmit="app.addAbsence(event)">
+                        <select id="a_student_id" required><option value="">Élève</option></select>
+                        <input type="date" id="a_date" required>
+                        <input type="text" id="a_reason" placeholder="Raison" required>
+                        <select id="a_status" required><option>Non justifiée</option><option>Justifiée</option></select>
+                        <button type="submit">Ajouter l'absence</button>
+                    </form>
+                    <table>
+                        <thead><tr><th>Élève</th><th>Date</th><th>Raison</th><th>Statut</th><th>Actions</th></tr></thead>
+                        <tbody id="absences-table"></tbody>
+                    </table>
+                </section>
+
+                <section class="card">
+                    <h3>Gestion de l'emploi du temps</h3>
+                    <form class="grid-form" onsubmit="app.addSchedule(event)">
+                        <select id="sc_class_id" required><option value="">Classe</option></select>
+                        <input type="text" id="sc_weekday" placeholder="Jour" required>
+                        <input type="time" id="sc_start_time" required>
+                        <input type="time" id="sc_end_time" required>
+                        <input type="text" id="sc_subject" placeholder="Matière" required>
+                        <input type="text" id="sc_teacher" placeholder="Professeur" required>
+                        <input type="text" id="sc_room" placeholder="Salle" required>
+                        <button type="submit">Ajouter l'heure</button>
+                    </form>
+                    <table>
+                        <thead><tr><th>Classe</th><th>Jour</th><th>Horaire</th><th>Matière</th><th>Prof</th><th>Salle</th><th>Actions</th></tr></thead>
+                        <tbody id="schedule-table"></tbody>
+                    </table>
+                </section>
+
+                <section class="card">
+                    <h3>Gestion des cours annulés</h3>
+                    <form class="grid-form" onsubmit="app.addCanceled(event)">
+                        <select id="c_class_id" required><option value="">Classe</option></select>
+                        <input type="date" id="c_date" required>
+                        <input type="text" id="c_subject" placeholder="Matière" required>
+                        <input type="text" id="c_reason" placeholder="Raison" required>
+                        <button type="submit">Ajouter l'annulation</button>
+                    </form>
+                    <table>
+                        <thead><tr><th>Classe</th><th>Date</th><th>Matière</th><th>Raison</th><th>Actions</th></tr></thead>
+                        <tbody id="canceled-table"></tbody>
+                    </table>
+                </section>
+            </div>
+
+            <!-- PROF VIEW -->
+            <div id="prof-view" class="hidden">
+                <section class="card">
+                    <h3>Appel et retards</h3>
+                    <form class="grid-form" onsubmit="app.markAttendance(event)">
+                        <select id="att_student_id" required><option value="">Élève</option></select>
+                        <input type="date" id="att_date" required>
+                        <select id="att_type" required><option value="Absence">Absence</option><option value="Retard">Retard</option></select>
+                        <input type="text" id="att_reason" placeholder="Raison" required>
+                        <select id="att_status" required><option>Non justifiée</option><option>Justifiée</option></select>
+                        <button type="submit">Enregistrer</button>
+                    </form>
+                    <table>
+                        <thead><tr><th>Élève</th><th>Date</th><th>Type</th><th>Raison</th><th>Statut</th></tr></thead>
+                        <tbody id="prof-attendance-table"></tbody>
+                    </table>
+                </section>
+
+                <section class="card">
+                    <h3>Ajouter un devoir</h3>
+                    <form class="grid-form" onsubmit="app.addAssignment(event)">
+                        <select id="as_class_id" required><option value="">Classe</option></select>
+                        <input type="text" id="as_title" placeholder="Titre du devoir" required>
+                        <input type="date" id="as_due_date" required>
+                        <input type="text" id="as_description" placeholder="Description" required>
+                        <button type="submit">Ajouter le devoir</button>
+                    </form>
+                    <table>
+                        <thead><tr><th>Classe</th><th>Titre</th><th>Date</th><th>Description</th></tr></thead>
+                        <tbody id="prof-assignments-table"></tbody>
+                    </table>
+                </section>
+            </div>
+
+            <!-- STUDENT VIEW -->
+            <div id="student-view" class="hidden">
+                <section class="card">
+                    <h3>Classe</h3>
+                    <p id="student-class"></p>
+                </section>
+
+                <section class="card">
+                    <h3>Emploi du temps</h3>
+                    <table id="student-schedule-table">
+                        <thead><tr><th>Jour</th><th>Horaire</th><th>Matière</th><th>Prof</th><th>Salle</th></tr></thead>
+                        <tbody id="student-schedule-body"></tbody>
+                    </table>
+                    <p id="no-schedule" class="hidden">Aucun emploi du temps trouvé pour votre classe.</p>
+                </section>
+
+                <section class="card">
+                    <h3>Absences</h3>
+                    <table id="student-absences-table">
+                        <thead><tr><th>Date</th><th>Raison</th><th>Statut</th></tr></thead>
+                        <tbody id="student-absences-body"></tbody>
+                    </table>
+                    <p id="no-absences" class="hidden">Aucune absence enregistrée.</p>
+                </section>
+
+                <section class="card">
+                    <h3>Cours annulés</h3>
+                    <div id="student-canceled"></div>
+                    <p id="no-canceled" class="hidden">Aucun cours annulé pour le moment.</p>
+                </section>
+
+                <section class="card">
+                    <h3>Devoirs</h3>
+                    <table id="student-assignments-table">
+                        <thead><tr><th>Titre</th><th>Livrable</th><th>Date</th></tr></thead>
+                        <tbody id="student-assignments-body"></tbody>
+                    </table>
+                    <p id="no-assignments" class="hidden">Aucun devoir pour le moment.</p>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>© 2026 NeoSchool ENT</p>
+        </div>
+    </footer>
+
+    <script>
+        const app = {
+            currentUser: null,
+            db: null,
+            defaultData: {
+                users: [
+                    { id: 'admin.admin', first_name: 'Admin', last_name: 'Admin', birthdate: '1970-01-01', password: '1970-01-01@admin', role: 'admin', class_id: null },
+                    { id: 'jean.dupont', first_name: 'Jean', last_name: 'Dupont', birthdate: '2008-07-12', password: '2008-07-12@dupont', role: 'student', class_id: 1 },
+                    { id: 'lea.martin', first_name: 'Léa', last_name: 'Martin', birthdate: '2009-03-21', password: '2009-03-21@martin', role: 'student', class_id: 1 },
+                    { id: 'prof.dupont', first_name: 'Pierre', last_name: 'Dupont', birthdate: '1980-05-10', password: '1980-05-10@dupont', role: 'prof', class_id: 1 }
+                ],
+                classes: [
+                    { id: 1, name: '3A', level: '3ème' },
+                    { id: 2, name: '2B', level: '2nde' }
+                ],
+                absences: [],
+                schedules: [
+                    { id: 1, class_id: 1, weekday: 'Lundi', start_time: '08:30', end_time: '10:00', subject: 'Mathématiques', teacher: 'Mme Durand', room: 'Salle 12' },
+                    { id: 2, class_id: 1, weekday: 'Mardi', start_time: '10:15', end_time: '11:45', subject: 'Histoire', teacher: 'M. Lefèvre', room: 'Salle 15' }
+                ],
+                canceled: [],
+                assignments: []
+            },
+            data: {},
+
+            initDB() {
+                return new Promise((resolve, reject) => {
+                    try {
+                        const req = indexedDB.open('NeoSchoolDB', 1);
+                        req.onerror = () => reject(new Error('IndexedDB failed'));
+                        req.onsuccess = () => resolve(req.result);
+                        req.onupgradeneeded = (e) => {
+                            const db = e.target.result;
+                            if (!db.objectStoreNames.contains('app')) {
+                                db.createObjectStore('app', { keyPath: 'id' });
+                            }
+                        };
+                    } catch (e) {
+                        reject(e);
+                    }
+                });
+            },
+
+            async init() {
+                try {
+                    this.db = await this.initDB();
+                    await this.loadData();
+                } catch (err) {
+                    this.data = JSON.parse(JSON.stringify(this.defaultData));
+                }
+                this.checkLogin();
+            },
+
+            async loadData() {
+                return new Promise((resolve) => {
+                    try {
+                        const tx = this.db.transaction('app', 'readonly');
+                        const store = tx.objectStore('app');
+                        const req = store.get('data');
+                        req.onsuccess = () => {
+                            if (req.result) {
+                                this.data = req.result;
+                            } else {
+                                this.data = JSON.parse(JSON.stringify(this.defaultData));
+                            }
+                            resolve();
+                        };
+                        req.onerror = () => {
+                            this.data = JSON.parse(JSON.stringify(this.defaultData));
+                            resolve();
+                        };
+                    } catch (e) {
+                        this.data = JSON.parse(JSON.stringify(this.defaultData));
+                        resolve();
+                    }
+                });
+            },
+
+            saveData() {
+                if (!this.db) return;
+                try {
+                    const tx = this.db.transaction('app', 'readwrite');
+                    const store = tx.objectStore('app');
+                    const dataObj = { id: 'data', ...this.data };
+                    store.put(dataObj);
+                } catch (e) {
+                    console.error('Erreur sauvegarde:', e);
+                }
+            },
+
+            initDefaultData() {
+                this.data = JSON.parse(JSON.stringify(this.defaultData));
+                this.saveData();
+            },
+
+            checkLogin() {
+                const loginView = document.getElementById('login-view');
+                const dashboardView = document.getElementById('dashboard-view');
+                const navbar = document.getElementById('navbar');
+
+                if (this.currentUser) {
+                    loginView.classList.add('hidden');
+                    dashboardView.classList.remove('hidden');
+                    navbar.classList.remove('hidden');
+                    this.showDashboard();
+                } else {
+                    loginView.classList.remove('hidden');
+                    dashboardView.classList.add('hidden');
+                    navbar.classList.add('hidden');
+                }
+            },
+
+            login(e) {
+                e.preventDefault();
+                const user_id = document.getElementById('user_id').value.toLowerCase();
+                const password = document.getElementById('password').value;
+                const user = this.data.users.find(u => u.id === user_id && u.password === password);
+
+                if (user) {
+                    this.currentUser = user;
+                    document.getElementById('user_id').value = '';
+                    document.getElementById('password').value = '';
+                    this.showFlash('Connexion réussie.', 'success');
+                    this.checkLogin();
+                } else {
+                    this.showFlash('Identifiant ou mot de passe invalide.', 'danger');
+                }
+            },
+
+            logout() {
+                this.currentUser = null;
+                this.checkLogin();
+            },
+
+            showDashboard() {
+                const adminView = document.getElementById('admin-view');
+                const profView = document.getElementById('prof-view');
+                const studentView = document.getElementById('student-view');
+
+                adminView.classList.add('hidden');
+                profView.classList.add('hidden');
+                studentView.classList.add('hidden');
+
+                document.getElementById('welcome-msg').textContent = `Bienvenue, ${this.currentUser.first_name} ${this.currentUser.last_name}`;
+                const roleText = { admin: 'Administrateur', prof: 'Professeur', student: 'Élève' };
+                document.getElementById('role-msg').textContent = `Rôle : ${roleText[this.currentUser.role]}`;
+
+                if (this.currentUser.role === 'admin') {
+                    this.showAdminView();
+                } else if (this.currentUser.role === 'prof') {
+                    this.showProfView();
+                } else {
+                    this.showStudentView();
+                }
+            },
+
+            showAdminView() {
+                document.getElementById('admin-view').classList.remove('hidden');
+                this.updateClassesSelects();
+                this.updateClassesTable();
+                this.updateStudentsSelect();
+                this.updateStudentsTable();
+                this.updateProfsTable();
+                this.updateAbsencesTable();
+                this.updateScheduleTable();
+                this.updateCanceledTable();
+            },
+
+            showProfView() {
+                document.getElementById('prof-view').classList.remove('hidden');
+                this.updateProfsClassSelect();
+                this.updateProfAssignmentSelect();
+                this.updateProfsStudentsSelect();
+                this.updateProfAttendanceTable();
+                this.updateProfAssignmentsTable();
+            },
+
+            showStudentView() {
+                document.getElementById('student-view').classList.remove('hidden');
+                const classData = this.data.classes.find(c => c.id === this.currentUser.class_id);
+                document.getElementById('student-class').textContent = classData ? classData.name : '-';
+                this.updateStudentSchedule();
+                this.updateStudentAbsences();
+                this.updateStudentCanceled();
+                this.updateStudentAssignments();
+            },
+
+            updateClassesSelects() {
+                const selects = ['s_class_id', 'p_class_id', 'sc_class_id', 'c_class_id'];
+                selects.forEach(id => {
+                    const select = document.getElementById(id);
+                    select.innerHTML = '<option value="">Classe</option>';
+                    this.data.classes.forEach(c => {
+                        select.innerHTML += `<option value="${c.id}">${c.name} - ${c.level}</option>`;
+                    });
+                });
+            },
+
+            updateProfsClassSelect() {
+                const select = document.getElementById('as_class_id');
+                select.innerHTML = '<option value="">Classe</option>';
+                this.data.classes.forEach(c => {
+                    select.innerHTML += `<option value="${c.id}">${c.name} - ${c.level}</option>`;
+                });
+            },
+
+            updateProfAssignmentSelect() {
+                this.updateProfsClassSelect();
+            },
+
+            updateProfsStudentsSelect() {
+                const select = document.getElementById('att_student_id');
+                select.innerHTML = '<option value="">Élève</option>';
+                this.data.users.filter(u => u.role === 'student').forEach(s => {
+                    select.innerHTML += `<option value="${s.id}">${s.first_name} ${s.last_name}</option>`;
+                });
+            },
+
+            updateStudentsSelect() {
+                const select = document.getElementById('a_student_id');
+                select.innerHTML = '<option value="">Élève</option>';
+                this.data.users.filter(u => u.role === 'student').forEach(s => {
+                    select.innerHTML += `<option value="${s.id}">${s.first_name} ${s.last_name}</option>`;
+                });
+            },
+
+            addClass(e) {
+                e.preventDefault();
+                const name = document.getElementById('class_name').value.trim();
+                const level = document.getElementById('class_level').value.trim();
+                if (name && level) {
+                    const id = (Math.max(...this.data.classes.map(c => c.id), 0) + 1);
+                    this.data.classes.push({ id, name, level });
+                    this.saveData();
+                    document.getElementById('class_name').value = '';
+                    document.getElementById('class_level').value = '';
+                    this.showFlash('Classe ajoutée.', 'success');
+                    this.showAdminView();
+                }
+            },
+
+            addStudent(e) {
+                e.preventDefault();
+                const first_name = document.getElementById('s_first_name').value.trim();
+                const last_name = document.getElementById('s_last_name').value.trim();
+                const birthdate = document.getElementById('s_birthdate').value;
+                const class_id = parseInt(document.getElementById('s_class_id').value);
+                if (first_name && last_name && birthdate && class_id) {
+                    const id = `${first_name.toLowerCase()}.${last_name.toLowerCase()}`;
+                    const password = `${birthdate}@${last_name.toLowerCase()}`;
+                    this.data.users.push({ id, first_name, last_name, birthdate, password, role: 'student', class_id });
+                    this.saveData();
+                    this.showFlash(`Élève ajouté. Mot de passe : ${password}`, 'success');
+                    document.getElementById('s_first_name').value = '';
+                    document.getElementById('s_last_name').value = '';
+                    document.getElementById('s_birthdate').value = '';
+                    document.getElementById('s_class_id').value = '';
+                    this.showAdminView();
+                }
+            },
+
+            addProf(e) {
+                e.preventDefault();
+                const first_name = document.getElementById('p_first_name').value.trim();
+                const last_name = document.getElementById('p_last_name').value.trim();
+                const birthdate = document.getElementById('p_birthdate').value;
+                const class_id = document.getElementById('p_class_id').value ? parseInt(document.getElementById('p_class_id').value) : null;
+                if (first_name && last_name && birthdate) {
+                    const id = `${first_name.toLowerCase()}.${last_name.toLowerCase()}`;
+                    const password = `${birthdate}@${last_name.toLowerCase()}`;
+                    this.data.users.push({ id, first_name, last_name, birthdate, password, role: 'prof', class_id });
+                    this.saveData();
+                    this.showFlash(`Professeur ajouté. Mot de passe : ${password}`, 'success');
+                    document.getElementById('p_first_name').value = '';
+                    document.getElementById('p_last_name').value = '';
+                    document.getElementById('p_birthdate').value = '';
+                    document.getElementById('p_class_id').value = '';
+                    this.showAdminView();
+                }
+            },
+
+            addAbsence(e) {
+                e.preventDefault();
+                const student_id = document.getElementById('a_student_id').value;
+                const date = document.getElementById('a_date').value;
+                const reason = document.getElementById('a_reason').value.trim();
+                const status = document.getElementById('a_status').value;
+                if (student_id && date && reason) {
+                    const id = (Math.max(...this.data.absences.map(a => a.id), 0) + 1);
+                    this.data.absences.push({ id, student_id, date, reason, status, attendance_type: 'Absence' });
+                    this.saveData();
+                    this.showFlash('Absence enregistrée.', 'success');
+                    document.getElementById('a_student_id').value = '';
+                    document.getElementById('a_date').value = '';
+                    document.getElementById('a_reason').value = '';
+                    document.getElementById('a_status').value = 'Non justifiée';
+                    this.showAdminView();
+                }
+            },
+
+            addSchedule(e) {
+                e.preventDefault();
+                const class_id = parseInt(document.getElementById('sc_class_id').value);
+                const weekday = document.getElementById('sc_weekday').value.trim();
+                const start_time = document.getElementById('sc_start_time').value;
+                const end_time = document.getElementById('sc_end_time').value;
+                const subject = document.getElementById('sc_subject').value.trim();
+                const teacher = document.getElementById('sc_teacher').value.trim();
+                const room = document.getElementById('sc_room').value.trim();
+                if (class_id && weekday && start_time && end_time && subject && teacher && room) {
+                    const id = (Math.max(...this.data.schedules.map(s => s.id), 0) + 1);
+                    this.data.schedules.push({ id, class_id, weekday, start_time, end_time, subject, teacher, room });
+                    this.saveData();
+                    this.showFlash('Emploi du temps ajouté.', 'success');
+                    document.getElementById('sc_class_id').value = '';
+                    document.getElementById('sc_weekday').value = '';
+                    document.getElementById('sc_start_time').value = '';
+                    document.getElementById('sc_end_time').value = '';
+                    document.getElementById('sc_subject').value = '';
+                    document.getElementById('sc_teacher').value = '';
+                    document.getElementById('sc_room').value = '';
+                    this.showAdminView();
+                }
+            },
+
+            addCanceled(e) {
+                e.preventDefault();
+                const class_id = parseInt(document.getElementById('c_class_id').value);
+                const date = document.getElementById('c_date').value;
+                const subject = document.getElementById('c_subject').value.trim();
+                const reason = document.getElementById('c_reason').value.trim();
+                if (class_id && date && subject && reason) {
+                    const id = (Math.max(...this.data.canceled.map(c => c.id), 0) + 1);
+                    this.data.canceled.push({ id, class_id, date, subject, reason, notified: 'Oui' });
+                    this.saveData();
+                    this.showFlash('Cours annulé ajouté.', 'success');
+                    document.getElementById('c_class_id').value = '';
+                    document.getElementById('c_date').value = '';
+                    document.getElementById('c_subject').value = '';
+                    document.getElementById('c_reason').value = '';
+                    this.showAdminView();
+                }
+            },
+
+            markAttendance(e) {
+                e.preventDefault();
+                const student_id = document.getElementById('att_student_id').value;
+                const date = document.getElementById('att_date').value;
+                const attendance_type = document.getElementById('att_type').value;
+                const reason = document.getElementById('att_reason').value.trim();
+                const status = document.getElementById('att_status').value;
+                if (student_id && date && reason) {
+                    const id = (Math.max(...this.data.absences.map(a => a.id), 0) + 1);
+                    this.data.absences.push({ id, student_id, date, reason, status, attendance_type });
+                    this.saveData();
+                    this.showFlash('Présence enregistrée.', 'success');
+                    document.getElementById('att_student_id').value = '';
+                    document.getElementById('att_date').value = '';
+                    document.getElementById('att_type').value = 'Absence';
+                    document.getElementById('att_reason').value = '';
+                    document.getElementById('att_status').value = 'Non justifiée';
+                    this.showProfView();
+                }
+            },
+
+            addAssignment(e) {
+                e.preventDefault();
+                const class_id = parseInt(document.getElementById('as_class_id').value);
+                const title = document.getElementById('as_title').value.trim();
+                const due_date = document.getElementById('as_due_date').value;
+                const description = document.getElementById('as_description').value.trim();
+                if (class_id && title && due_date && description) {
+                    const id = (Math.max(...this.data.assignments.map(a => a.id), 0) + 1);
+                    this.data.assignments.push({ id, class_id, title, description, due_date, created_by: this.currentUser.id });
+                    this.saveData();
+                    this.showFlash('Devoir ajouté.', 'success');
+                    document.getElementById('as_class_id').value = '';
+                    document.getElementById('as_title').value = '';
+                    document.getElementById('as_due_date').value = '';
+                    document.getElementById('as_description').value = '';
+                    this.showProfView();
+                }
+            },
+
+            updateClassesTable() {
+                const tbody = document.getElementById('classes-table');
+                tbody.innerHTML = this.data.classes.map(c => `
+                    <tr>
+                        <td>${c.id}</td>
+                        <td>${c.name}</td>
+                        <td>${c.level}</td>
+                        <td><a class="delete-btn" onclick="app.deleteClass(${c.id})">Supprimer</a></td>
+                    </tr>
+                `).join('');
+            },
+
+            updateStudentsTable() {
+                const tbody = document.getElementById('students-table');
+                tbody.innerHTML = this.data.users.filter(u => u.role === 'student').map(s => {
+                    const cls = this.data.classes.find(c => c.id === s.class_id);
+                    return `<tr><td>${s.id}</td><td>${s.first_name} ${s.last_name}</td><td>${cls ? cls.name : '-'}</td><td><a class="delete-btn" onclick="app.deleteStudent('${s.id}')">Supprimer</a></td></tr>`;
+                }).join('');
+            },
+
+            updateProfsTable() {
+                const tbody = document.getElementById('profs-table');
+                tbody.innerHTML = this.data.users.filter(u => u.role === 'prof').map(p => {
+                    const cls = this.data.classes.find(c => c.id === p.class_id);
+                    return `<tr><td>${p.id}</td><td>${p.first_name} ${p.last_name}</td><td>${cls ? cls.name : '-'}</td><td><a class="delete-btn" onclick="app.deleteProf('${p.id}')">Supprimer</a></td></tr>`;
+                }).join('');
+            },
+
+            updateAbsencesTable() {
+                const tbody = document.getElementById('absences-table');
+                tbody.innerHTML = this.data.absences.map(a => {
+                    const student = this.data.users.find(u => u.id === a.student_id);
+                    return `<tr><td>${student.first_name} ${student.last_name}</td><td>${a.date}</td><td>${a.reason}</td><td>${a.status}</td><td><a class="delete-btn" onclick="app.deleteAbsence(${a.id})">Supprimer</a></td></tr>`;
+                }).join('');
+            },
+
+            updateScheduleTable() {
+                const tbody = document.getElementById('schedule-table');
+                tbody.innerHTML = this.data.schedules.map(s => {
+                    const cls = this.data.classes.find(c => c.id === s.class_id);
+                    return `<tr><td>${cls.name}</td><td>${s.weekday}</td><td>${s.start_time} - ${s.end_time}</td><td>${s.subject}</td><td>${s.teacher}</td><td>${s.room}</td><td><a class="delete-btn" onclick="app.deleteSchedule(${s.id})">Supprimer</a></td></tr>`;
+                }).join('');
+            },
+
+            updateCanceledTable() {
+                const tbody = document.getElementById('canceled-table');
+                tbody.innerHTML = this.data.canceled.map(c => {
+                    const cls = this.data.classes.find(cl => cl.id === c.class_id);
+                    return `<tr><td>${cls.name}</td><td>${c.date}</td><td>${c.subject}</td><td>${c.reason}</td><td><a class="delete-btn" onclick="app.deleteCanceled(${c.id})">Supprimer</a></td></tr>`;
+                }).join('');
+            },
+
+            updateProfAttendanceTable() {
+                const tbody = document.getElementById('prof-attendance-table');
+                tbody.innerHTML = this.data.absences.map(a => {
+                    const student = this.data.users.find(u => u.id === a.student_id);
+                    return `<tr><td>${student.first_name} ${student.last_name}</td><td>${a.date}</td><td>${a.attendance_type}</td><td>${a.reason}</td><td>${a.status}</td></tr>`;
+                }).join('');
+            },
+
+            updateProfAssignmentsTable() {
+                const tbody = document.getElementById('prof-assignments-table');
+                tbody.innerHTML = this.data.assignments.map(a => {
+                    const cls = this.data.classes.find(c => c.id === a.class_id);
+                    return `<tr><td>${cls.name}</td><td>${a.title}</td><td>${a.due_date}</td><td>${a.description}</td></tr>`;
+                }).join('');
+            },
+
+            updateStudentSchedule() {
+                const tableBody = document.getElementById('student-schedule-body');
+                const table = document.getElementById('student-schedule-table');
+                const noSchedule = document.getElementById('no-schedule');
+                const schedule = this.data.schedules.filter(s => s.class_id === this.currentUser.class_id);
+                
+                if (schedule.length === 0) {
+                    table.classList.add('hidden');
+                    noSchedule.classList.remove('hidden');
+                } else {
+                    table.classList.remove('hidden');
+                    noSchedule.classList.add('hidden');
+                    tableBody.innerHTML = schedule.map(s => {
+                        const canceled = this.data.canceled.find(c => c.subject === s.subject && c.class_id === s.class_id);
+                        const canceledHtml = canceled ? `<div class="course-canceled">Cours annulé, Raison: ${canceled.reason}</div>` : '';
+                        return `<tr><td>${s.weekday}</td><td>${s.start_time} - ${s.end_time}</td><td>${s.subject}${canceledHtml}</td><td>${s.teacher}</td><td>${s.room}</td></tr>`;
+                    }).join('');
+                }
+            },
+
+            updateStudentAbsences() {
+                const tableBody = document.getElementById('student-absences-body');
+                const table = document.getElementById('student-absences-table');
+                const noAbsences = document.getElementById('no-absences');
+                const absences = this.data.absences.filter(a => a.student_id === this.currentUser.id);
+                
+                if (absences.length === 0) {
+                    table.classList.add('hidden');
+                    noAbsences.classList.remove('hidden');
+                } else {
+                    table.classList.remove('hidden');
+                    noAbsences.classList.add('hidden');
+                    tableBody.innerHTML = absences.map(a => `<tr><td>${a.date}</td><td>${a.reason}</td><td>${a.status}</td></tr>`).join('');
+                }
+            },
+
+            updateStudentCanceled() {
+                const container = document.getElementById('student-canceled');
+                const noCanceled = document.getElementById('no-canceled');
+                const canceled = this.data.canceled.filter(c => c.class_id === this.currentUser.class_id);
+                
+                if (canceled.length === 0) {
+                    container.innerHTML = '';
+                    noCanceled.classList.remove('hidden');
+                } else {
+                    noCanceled.classList.add('hidden');
+                    container.innerHTML = canceled.map(c => `<div class="canceled-note"><strong>Cours annulé</strong> - ${c.subject} (${c.date})<br>Raison: ${c.reason}</div>`).join('');
+                }
+            },
+
+            updateStudentAssignments() {
+                const tableBody = document.getElementById('student-assignments-body');
+                const table = document.getElementById('student-assignments-table');
+                const noAssignments = document.getElementById('no-assignments');
+                const assignments = this.data.assignments.filter(a => a.class_id === this.currentUser.class_id);
+                
+                if (assignments.length === 0) {
+                    table.classList.add('hidden');
+                    noAssignments.classList.remove('hidden');
+                } else {
+                    table.classList.remove('hidden');
+                    noAssignments.classList.add('hidden');
+                    tableBody.innerHTML = assignments.map(a => `<tr><td>${a.title}</td><td>${a.description}</td><td>${a.due_date}</td></tr>`).join('');
+                }
+            },
+
+            deleteClass(id) {
+                if (confirm('Supprimer cette classe ?')) {
+                    this.data.classes = this.data.classes.filter(c => c.id !== id);
+                    this.saveData();
+                    this.showFlash('Classe supprimée.', 'success');
+                    this.showAdminView();
+                }
+            },
+
+            deleteStudent(id) {
+                if (confirm('Supprimer cet élève ?')) {
+                    this.data.users = this.data.users.filter(u => u.id !== id);
+                    this.saveData();
+                    this.showFlash('Élève supprimé.', 'success');
+                    this.showAdminView();
+                }
+            },
+
+            deleteProf(id) {
+                if (confirm('Supprimer ce professeur ?')) {
+                    this.data.users = this.data.users.filter(u => u.id !== id);
+                    this.saveData();
+                    this.showFlash('Professeur supprimé.', 'success');
+                    this.showAdminView();
+                }
+            },
+
+            deleteAbsence(id) {
+                if (confirm('Supprimer cette absence ?')) {
+                    this.data.absences = this.data.absences.filter(a => a.id !== id);
+                    this.saveData();
+                    this.showFlash('Absence supprimée.', 'success');
+                    this.showAdminView();
+                }
+            },
+
+            deleteSchedule(id) {
+                if (confirm('Supprimer cet emploi du temps ?')) {
+                    this.data.schedules = this.data.schedules.filter(s => s.id !== id);
+                    this.saveData();
+                    this.showFlash('Emploi du temps supprimé.', 'success');
+                    this.showAdminView();
+                }
+            },
+
+            deleteCanceled(id) {
+                if (confirm('Supprimer ce cours annulé ?')) {
+                    this.data.canceled = this.data.canceled.filter(c => c.id !== id);
+                    this.saveData();
+                    this.showFlash('Cours annulé supprimé.', 'success');
+                    this.showAdminView();
+                }
+            },
+
+            showFlash(message, category) {
+                const container = document.getElementById('flash-container');
+                const flash = document.createElement('div');
+                flash.className = `flash ${category}`;
+                flash.textContent = message;
+                container.appendChild(flash);
+                setTimeout(() => flash.remove(), 5000);
+            }
+        };
+
+        (async () => {
+            await app.init();
+        })();
+    </script>
+</body>
+</html>
